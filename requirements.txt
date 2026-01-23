@@ -1,0 +1,21 @@
+numpy>=1.24.0
+opencv-python>=4.8.0
+flask>=2.3.0  # For graph visualization server
+python-dotenv>=1.0.0  # For loading .env files
+
+# For VLM integration (choose one or more based on your needs)
+openai>=1.0.0  # For GPT-4o-mini / GPT-4V
+pillow>=10.0.0  # Image processing for VLM
+# anthropic>=0.18.0  # For Claude
+# google-generativeai>=0.3.0  # For Gemini
+
+# Optional: For advanced features
+# scipy>=1.11.0      # Scientific computing for advanced localization
+
+# For CLIP-based entity deduplication (optional but recommended)
+# Install with: pip install torch torchvision ftfy regex
+# Then: pip install git+https://github.com/openai/CLIP.git
+# torch>=2.0.0
+# torchvision>=0.15.0
+# ftfy>=6.1.0
+# regex>=2023.0
