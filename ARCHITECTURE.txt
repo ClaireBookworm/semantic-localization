@@ -1,0 +1,151 @@
+SEMANTIC LOCALIZATION - TECHNICAL ARCHITECTURE
+==============================================
+
+## Design Philosophy
+
+Uses semantic entities (walls, doors, furniture) as landmarks instead of low-level visual
+features. More robust to lighting changes, viewpoint variation, and appearance changes.
+
+## Core Components
+
+1. ENTITY DETECTION (detection/)
+   - VLM queries detect entities and relations
+   - CLIP embeddings for fast visual matching (no API cost)
+   - Grid-based bbox distribution (workaround: VLMs don't provide bounding boxes)
+   - Geometric consistency validates matches against known inter-entity distances
+
+2. ENTITY GRAPH (graph/)
+   - SQLite database with 3 graph types: relations, distances, semantic
+   - Graph signatures: structural fingerprints for place recognition
+   - Stability scores: walls (1.0) > furniture (0.7) > objects (0.3) > people (0.0)
+   - Distance-based queries for nearby entities
+
+3. LOCALIZATION (localization/)
+   - Stability-weighted position estimation (filters people, moving objects)
+   - Distance-based triangulation using known entity positions
+   - Geometric consistency in entity matching
+   - Odometry fusion support
+
+4. DEPTH PROCESSING (depth/)
+   - Lidar-to-depth map conversion (3D point cloud projection)
+   - 2D lidar scan to depth conversion
+   - Camera intrinsics handling for 3D position estimation
+
+## Key Algorithms
+
+### Entity Matching Pipeline
+1. CLIP visual similarity (fast, cached embeddings)
+2. Geometric consistency check (validates distances to other entities)
+3. VLM fallback (handles ambiguous cases)
+4. Combined score: 60% visual + 40% geometric
+
+### Stability-Weighted Localization
+1. Filter entities by stability threshold (default: 0.4)
+2. Weight position estimates by stability scores
+3. Prefer stable entities (walls, doors) over moving objects
+4. Fuse with odometry (70% entities, 30% odometry)
+
+### Graph Signatures for Place Recognition
+1. Extract nearby entities (within max_distance)
+2. Include relations (spatial, semantic)
+3. Compute similarity: Jaccard + distance histogram matching
+4. Enables location matching even when specific entities change
+
+### Distance-Based Triangulation
+1. Select most stable entity as reference
+2. Compute position from displacement of reference entity
+3. Refine using other stable entities with weighted averaging
+4. Validate against known inter-entity distances
+
+## Database Schema
+
+ENTITIES TABLE
+- entity_id (primary key)
+- entity_type (location, furniture, object, person, etc.)
+- descriptor (human-readable label)
+- metadata (JSON: CLIP embedding, position history)
+
+DISTANCES TABLE
+- entity1_id, entity2_id
+- distance_meters (Euclidean distance in 3D)
+- distance_category (near < 2m, medium < 5m, far >= 5m)
+- timestamp_s
+
+RELATIONS TABLE
+- relation_type (holds, on_top_of, next_to, etc.)
+- subject_id, object_id
+- confidence (0.0 to 1.0)
+- evidence (from VLM or depth data)
+
+SEMANTIC_RELATIONS TABLE
+- relation_type (goes_with, part_of, used_for)
+- subject_id, object_id
+- confidence
+
+## Performance Optimizations
+
+1. CLIP embedding caching: Compute once, store in database
+2. Grid-based entity distribution: Fast depth sampling without segmentation
+3. Stability filtering: Skip unstable entities early
+4. Geometric consistency: Rejects false positives before expensive VLM calls
+5. Distance categories: Robust to measurement noise
+
+## Design Trade-offs
+
+CHOSEN: Grid-based bbox distribution
+- Pro: Fast, no segmentation needed
+- Con: Coarse entity positions
+- Rationale: VLMs don't provide bboxes, segmentation too slow for real-time
+
+CHOSEN: Stability weighting
+- Pro: Robust to dynamic environments (people, moving objects)
+- Con: Lower accuracy in sparse environments
+- Rationale: Stability is more important than density for long-term localization
+
+CHOSEN: CLIP + geometric consistency
+- Pro: Fast matching with spatial validation
+- Con: More complex than pure visual matching
+- Rationale: Reduces false positives significantly (measured in testing)
+
+CHOSEN: Graph signatures over pure CLIP matching
+- Pro: Robust to entity appearance changes, lighting
+- Con: Requires sufficient entity density
+- Rationale: Structural topology is more stable than appearance
+
+## File Organization
+
+detection/
+  entity_detector.py     - VLM detection, CLIP embeddings, geometric consistency
+  entity_deduplicator.py - CLIP-based entity matching
+
+depth/
+  depth_camera.py        - Generic depth camera interface
+  lidar_adapter.py       - Lidar-to-depth conversion
+  lidar_pickle_reader.py - Read pickle files from ROS bags
+  depth_utils.py         - Depth processing utilities
+
+graph/
+  entity_graph.py        - In-memory graph with SQLite persistence
+  entity_graph_db.py     - SQLite database for 3 graph types
+  entity_stability.py    - Stability scores by entity type
+
+localization/
+  localizer.py           - Stability-weighted localization
+  navigation.py          - Graph-based path planning
+  odometry.py            - Odometry integration and fusion
+
+utils/
+  prompts.py             - VLM prompt templates
+  parsers.py             - VLM response parsing
+  helpers.py             - Shared utilities
+
+## Usage
+
+# Generate database from lidar pickle files
+python test_generate_db.py unitree_office_walk 50
+
+# Run localization from video
+python main.py --video path/to/video.mp4 --db entity_graph.db
+
+# Visualize graph
+python graph_viz_server.py entity_graph.db

@@ -1,12 +1,24 @@
-"""Entity detection using vision language models."""
+"""
+Entity detection using vision language models.
+
+Classes:
+- Entity: Detected entity with bbox, 3D position, CLIP embedding
+- EntityDetector: VLM-based detection with CLIP deduplication and geometric consistency
+
+Pipeline:
+1. VLM detects entities and relations
+2. CLIP embeddings computed for visual matching
+3. Grid-based bbox distribution (workaround for VLM not providing boxes)
+4. Geometric consistency validates matches against known distances
+"""
 
 from dataclasses import dataclass
 from typing import Callable, List, Optional
 
 import numpy as np
 
-from prompts import build_entity_detection_prompt, build_localization_prompt
-from parsers import parse_entity_detection_response, parse_localization_response
+from utils.prompts import build_entity_detection_prompt, build_localization_prompt
+from utils.parsers import parse_entity_detection_response, parse_localization_response
 
 
 @dataclass

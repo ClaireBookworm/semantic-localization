@@ -1,4 +1,21 @@
-"""Main entry point for entity graph localization system."""
+"""
+Main entry point for entity graph localization system.
+
+Pipeline:
+1. Read depth frames (RGB + depth)
+2. Detect entities using VLM
+3. Compute 3D positions from depth
+4. Localize against entity graph
+5. Update graph with new entities/relations
+6. Optional: Navigate to goal entities
+
+System Architecture:
+- DepthCamera: Frame acquisition
+- EntityDetector: VLM-based detection
+- EntityGraph: Persistent graph storage
+- Localizer: Stability-weighted localization
+- Navigator: Graph-based path planning
+"""
 
 import argparse
 import time
@@ -6,12 +23,12 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from depth_camera import DepthCamera, DepthFrame
-from entity_detector import EntityDetector
-from entity_graph import EntityGraph
-from localizer import Localizer
-from navigation import Navigator
-from odometry import Odometry
+from depth.depth_camera import DepthCamera, DepthFrame
+from detection.entity_detector import EntityDetector
+from graph.entity_graph import EntityGraph
+from localization.localizer import Localizer
+from localization.navigation import Navigator
+from localization.odometry import Odometry
 
 
 class EntityGraphLocalizationSystem:

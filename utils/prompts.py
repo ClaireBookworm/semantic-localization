@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from helpers import clamp_text, next_entity_id_hint
+from utils.helpers import clamp_text, next_entity_id_hint
 
 
 # JSON schema for entity detection responses

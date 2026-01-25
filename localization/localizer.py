@@ -1,13 +1,29 @@
-"""Localization using entity graph."""
+"""
+Localization using entity graph with stability weighting and geometric consistency.
+
+Classes:
+- Localizer: Main localization class
+
+Key Methods:
+- localize(): Match detected entities to graph, estimate position
+- _estimate_position(): Stability-weighted position estimation
+- _estimate_position_with_distances(): Triangulation using distance constraints
+
+Features:
+- Filters unstable entities (people, moving objects)
+- Weights estimates by entity stability scores
+- Uses geometric consistency for entity matching
+- Supports odometry fusion
+"""
 
 from typing import List, Optional, Tuple
 
 import numpy as np
 
-from entity_detector import Entity, EntityDetector
-from entity_graph import EntityGraph
-from entity_graph_db import EntityGraphDB
-from entity_stability import get_stability, is_stable_landmark
+from detection.entity_detector import Entity, EntityDetector
+from graph.entity_graph import EntityGraph
+from graph.entity_graph_db import EntityGraphDB
+from graph.entity_stability import get_stability, is_stable_landmark
 
 
 class Localizer:

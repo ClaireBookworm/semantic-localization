@@ -1,12 +1,19 @@
 """
 Entity Graph Database for storing and querying entity relationships.
 
-Maintains three types of graphs:
-1. Relations Graph: Interactions between entities (holds, looks_at, talks_to, etc.)
-2. Distance Graph: Spatial distances between entities
-3. Semantic Graph: Conceptual relationships (goes_with, part_of, used_for, etc.)
+Classes:
+- EntityGraphDB: SQLite database for entity graphs
 
-All graphs share the same entity nodes but have different edge types.
+Three Graph Types:
+1. Relations Graph: Interactions between entities (holds, looks_at, talks_to)
+2. Distance Graph: Spatial distances between entities
+3. Semantic Graph: Conceptual relationships (goes_with, part_of, used_for)
+
+Key Features:
+- Graph signatures for place recognition (get_entity_signature, compare_signatures)
+- Distance-based queries (get_nearby_entities)
+- Relation queries (get_relations)
+- CLIP embedding storage
 """
 
 import json

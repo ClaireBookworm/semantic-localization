@@ -1,12 +1,28 @@
-"""Entity graph for storing entities and their spatial relationships."""
+"""
+Entity graph for storing entities and their spatial relationships.
+
+Classes:
+- Edge: Relationship between two entities
+- EntityGraph: In-memory graph with SQLite persistence
+
+Key Methods:
+- update_from_frame(): Add entities, relations, and compute distances
+- add_entity(): Add or update entity in graph
+- save(): Persist to database
+
+Database Integration:
+- Automatic distance computation from 3D positions
+- Relation storage from VLM
+- CLIP embedding persistence
+"""
 
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-from entity_detector import Entity
-from entity_graph_db import EntityGraphDB
+from detection.entity_detector import Entity
+from graph.entity_graph_db import EntityGraphDB
 
 
 @dataclass
